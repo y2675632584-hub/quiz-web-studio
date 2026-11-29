@@ -1,0 +1,193 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f8f4eb">
+  <title>咖啡风味偏好测试</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --paper: #f8f4eb;
+      --ink: #292119;
+      --muted: #66564a;
+      --accent: #8d3528;
+      --accent-dark: #73291f;
+      --line: #d6cabc;
+      --wash: #efe5d8;
+      --serif: "Songti SC", "Noto Serif CJK SC", "Noto Serif SC", SimSun, serif;
+    }
+
+    * { box-sizing: border-box; }
+    [hidden] { display: none !important; }
+
+    body {
+      margin: 0;
+      color: var(--ink);
+      background: var(--paper);
+      font: 16px / 1.65 system-ui, "PingFang SC", "Microsoft YaHei", sans-serif;
+    }
+
+    main {
+      width: min(600px, calc(100% - 40px));
+      margin: clamp(32px, 10vw, 102px) auto 48px;
+    }
+
+    h1, h2, p { margin: 0; }
+
+    header {
+      border-block: 1px solid var(--line);
+      padding-block: 13px;
+    }
+
+    h1 { font: 700 18px / 1.4 var(--serif); }
+
+    section { margin-block-start: clamp(26px, 6vw, 48px); }
+
+    h2 {
+      font: 700 clamp(32px, 6.5vw, 50px) / 1.22 var(--serif);
+      text-wrap: balance;
+      overflow-wrap: anywhere;
+    }
+
+    .context {
+      margin-block-end: 8px;
+      color: var(--accent);
+      font-size: .875rem;
+      font-weight: 650;
+    }
+
+    fieldset { margin: 26px 0 22px; padding: 0; border: 0; min-inline-size: 0; }
+
+    .choice {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-height: 54px;
+      padding: 9px 12px;
+      border-block-start: 1px solid var(--line);
+      cursor: pointer;
+      overflow-wrap: anywhere;
+    }
+
+    .choice:last-child { border-block-end: 1px solid var(--line); }
+    .choice:hover, .choice:has(input:checked) { background: var(--wash); }
+    .choice:has(input:checked) { box-shadow: inset 3px 0 var(--accent); }
+
+    .choice input {
+      flex: 0 0 auto;
+      width: 17px;
+      height: 17px;
+      margin: 0;
+      accent-color: var(--accent);
+    }
+
+    button {
+      min-height: 48px;
+      padding: 10px 22px;
+      border: 1px solid var(--accent);
+      border-radius: 3px;
+      color: #fffdf7;
+      background: var(--accent);
+      font: inherit;
+      font-weight: 650;
+      cursor: pointer;
+    }
+
+    button:hover { background: var(--accent-dark); }
+
+    :where(button, input, h2):focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 3px;
+    }
+
+    #result-detail { margin-block: 16px; color: var(--muted); }
+
+    .recommendation {
+      margin: 0 0 24px;
+      padding-block: 12px;
+      border-block: 1px solid var(--line);
+    }
+
+    .recommendation dt { color: var(--accent); font-size: .875rem; font-weight: 650; }
+    .recommendation dd { margin: 4px 0 0; }
+  </style>
+</head>
+<body>
+  <main>
+    <header><h1>咖啡风味偏好测试</h1></header>
+
+    <section id="question" aria-labelledby="question-title">
+      <p class="context">第 1 题 · 共 1 题</p>
+      <h2 id="question-title" tabindex="-1">你想先尝哪一杯？</h2>
+      <form id="answer-form">
+        <fieldset aria-labelledby="question-title">
+          <label class="choice"><input type="radio" name="taste" value="fruity" required>明亮的柑橘果香</label>
+          <label class="choice"><input type="radio" name="taste" value="nutty">温和的坚果可可</label>
+          <label class="choice"><input type="radio" name="taste" value="milky">柔和的奶香甜感</label>
+        </fieldset>
+        <button type="submit">查看结果</button>
+      </form>
+    </section>
+
+    <section id="result" aria-labelledby="result-title" hidden>
+      <p class="context">你的风味偏好</p>
+      <h2 id="result-title" tabindex="-1"></h2>
+      <p id="result-detail"></p>
+      <dl class="recommendation">
+        <dt>下次点单</dt>
+        <dd id="result-order"></dd>
+      </dl>
+      <button id="retry" type="button">再测一次</button>
+    </section>
+  </main>
+
+  <script>
+    const form = document.querySelector('#answer-form');
+    const question = document.querySelector('#question');
+    const questionTitle = document.querySelector('#question-title');
+    const result = document.querySelector('#result');
+    const resultTitle = document.querySelector('#result-title');
+    const resultDetail = document.querySelector('#result-detail');
+    const resultOrder = document.querySelector('#result-order');
+    const samples = {
+      fruity: {
+        title: '柑橘果香',
+        detail: '你想喝的是清亮、有一点酸甜的咖啡，像咬开柑橘时的第一口。',
+        order: '找风味标注有蜜橘、柚子的浅烘豆，试一杯手冲。'
+      },
+      nutty: {
+        title: '坚果可可',
+        detail: '你喜欢醇厚又柔和的口感，尾韵能尝出一点甜。',
+        order: '找风味标注有榛果、可可的中烘豆，试一杯美式。'
+      },
+      milky: {
+        title: '柔和奶香',
+        detail: '你想喝的是圆润、带点奶香甜感的咖啡。',
+        order: '试一杯奶感明显的拿铁，优先选有焦糖或奶油风味的豆子。'
+      }
+    };
+
+    form.addEventListener('submit', (event) => {
+      event.preventDefault();
+      const taste = new FormData(form).get('taste');
+      if (!Object.hasOwn(samples, taste)) return;
+
+      const sample = samples[taste];
+      resultTitle.textContent = sample.title;
+      resultDetail.textContent = sample.detail;
+      resultOrder.textContent = sample.order;
+      question.hidden = true;
+      result.hidden = false;
+      resultTitle.focus();
+    });
+
+    document.querySelector('#retry').addEventListener('click', () => {
+      form.reset();
+      result.hidden = true;
+      question.hidden = false;
+      questionTitle.focus();
+    });
+  </script>
+</body>
+</html>
