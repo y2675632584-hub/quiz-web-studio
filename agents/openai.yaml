@@ -1,0 +1,4 @@
+interface:
+  display_name: "测评网页工作室"
+  short_description: "从选题、题库和计分出发，制作可分享、可部署的中文测评网页"
+  default_prompt: "用 $quiz-web-studio 给我一些选题。"
